@@ -27,11 +27,19 @@ That one command also returned the alert, its rule, the silences that fit it and
 
 ## Install
 
-You need [Go](https://go.dev/) 1.26 or later:
+With [Homebrew](https://brew.sh/), on macOS or Linux:
+
+```bash
+brew install --cask hellosyed/tap/opsctx
+```
+
+With [Go](https://go.dev/) 1.26 or later:
 
 ```bash
 go install github.com/hellosyed/opsctx/cmd/opsctx@latest
 ```
+
+Or download an archive from the [releases](https://github.com/hellosyed/opsctx/releases). The binaries are not signed by Apple, so macOS may block a downloaded one. The Homebrew cask takes care of that by removing the quarantine flag.
 
 ## Quick start
 
