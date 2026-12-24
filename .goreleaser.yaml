@@ -1,0 +1,40 @@
+version: 2
+
+builds:
+  - main: ./cmd/opsctx
+    env: [CGO_ENABLED=0]
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Version }} -X main.commit={{ .ShortCommit }}"]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, README.md, CHANGELOG.md, AGENTS.md, docs/output.md]
+
+checksum:
+  name_template: checksums.txt
+
+homebrew_casks:
+  - name: opsctx
+    homepage: https://github.com/hellosyed/opsctx
+    description: Bounded incident context from Prometheus and Alertmanager for agents
+    repository: {owner: hellosyed, name: homebrew-tap}
+    # Pushing to the tap would need a token for a second repository. The cask is
+    # attached to the release instead: see docs/releasing.md.
+    skip_upload: true
+    hooks:
+      post:
+        # The binary is not signed by Apple, so macOS would refuse to run it.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/opsctx"]
+          end
+
+changelog:
+  disable: true
+
+release:
+  draft: true
