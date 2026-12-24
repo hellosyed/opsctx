@@ -4,6 +4,8 @@ Notable changes are listed here, in the style of [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
 ### Added
 
 - `alerts`, `silences`, `rules` and `query`, with limits on everything they return.
@@ -13,4 +15,5 @@ Notable changes are listed here, in the style of [Keep a Changelog](https://keep
 - `--dry-run` for every command that contacts a backend.
 - `guide`, which prints the guide for agents.
 
-[Unreleased]: https://github.com/hellosyed/opsctx/commits/main
+[Unreleased]: https://github.com/hellosyed/opsctx/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/hellosyed/opsctx/releases/tag/v0.1.0
