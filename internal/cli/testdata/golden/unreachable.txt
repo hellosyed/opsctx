@@ -1,0 +1,16 @@
+$ opsctx rules
+exit code: 5
+
+stdout:
+
+stderr:
+{
+  "error": {
+    "code": "unreachable",
+    "message": "prometheus answered with HTTP 503",
+    "hint": "the service may be starting or down",
+    "backend": "prometheus"
+  },
+  "exit_code": 5,
+  "schema": "opsctx/v1"
+}

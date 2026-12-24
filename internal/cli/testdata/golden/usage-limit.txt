@@ -1,0 +1,15 @@
+$ opsctx query up --max-series 101
+exit code: 2
+
+stdout:
+
+stderr:
+{
+  "error": {
+    "code": "usage",
+    "message": "--max-series is 101, but has to be from 1 to 100",
+    "hint": "run opsctx query --help for the limits"
+  },
+  "exit_code": 2,
+  "schema": "opsctx/v1"
+}

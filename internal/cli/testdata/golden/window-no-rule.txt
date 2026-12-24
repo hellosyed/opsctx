@@ -1,0 +1,34 @@
+$ opsctx window FromElsewhere
+exit code: 3
+
+stdout:
+{
+  "schema": "opsctx/v1",
+  "command": "window",
+  "status": "empty",
+  "exit_code": 3,
+  "generated_at": "2026-01-31T14:00:00Z",
+  "data": null,
+  "truncated": [],
+  "warnings": [],
+  "errors": [
+    {
+      "code": "not_found",
+      "message": "this Prometheus has no rule \"FromElsewhere\"",
+      "hint": "the alert may come from another Prometheus, or from something else",
+      "backend": "prometheus"
+    }
+  ]
+}
+
+stderr:
+{
+  "error": {
+    "code": "not_found",
+    "message": "this Prometheus has no rule \"FromElsewhere\"",
+    "hint": "the alert may come from another Prometheus, or from something else",
+    "backend": "prometheus"
+  },
+  "exit_code": 3,
+  "schema": "opsctx/v1"
+}

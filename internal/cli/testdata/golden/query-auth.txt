@@ -1,0 +1,16 @@
+$ opsctx query up
+exit code: 4
+
+stdout:
+
+stderr:
+{
+  "error": {
+    "code": "auth",
+    "message": "prometheus answered with HTTP 401",
+    "hint": "check OPSCTX_PROMETHEUS_TOKEN, or OPSCTX_PROMETHEUS_USERNAME and OPSCTX_PROMETHEUS_PASSWORD",
+    "backend": "prometheus"
+  },
+  "exit_code": 4,
+  "schema": "opsctx/v1"
+}

@@ -1,0 +1,4 @@
+{"status": "success", "data": {"resultType": "matrix", "result": [
+  {"metric": {"__name__": "error_ratio", "service": "checkout", "instance": "web-1"}, "values": [[1769865600, "0.01"], [1769866800, "NaN"], [1769868000, "0.2"]]},
+  {"metric": {"__name__": "error_ratio", "service": "checkout", "instance": "web-2"}, "values": [[1769865600, "0.01"], [1769866800, "0.4"], [1769868000, "0.3"]]}
+]}}

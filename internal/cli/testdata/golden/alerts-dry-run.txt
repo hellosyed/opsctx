@@ -1,0 +1,32 @@
+$ opsctx alerts --match service=~"check.*" --dry-run
+exit code: 0
+
+stdout:
+{
+  "schema": "opsctx/v1",
+  "command": "alerts",
+  "status": "dry_run",
+  "exit_code": 0,
+  "generated_at": "2026-01-31T14:00:00Z",
+  "data": {
+    "requests": [
+      {
+        "backend": "alertmanager",
+        "method": "GET",
+        "url": "http://backend/api/v2/alerts?filter=service%3D~%22check.%2A%22",
+        "headers": {
+          "Accept": "application/json",
+          "Authorization": "Bearer [redacted]",
+          "User-Agent": "opsctx/1.2.3"
+        },
+        "timeout": "10s",
+        "exact": true
+      }
+    ]
+  },
+  "truncated": [],
+  "warnings": [],
+  "errors": []
+}
+
+stderr:

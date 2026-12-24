@@ -1,0 +1,17 @@
+{"status": "success", "data": {"groups": [
+  {"name": "other", "file": "/rules/other.yml", "interval": 60, "rules": [
+    {"type": "alerting", "name": "HighErrorRate", "query": "other_ratio > 0.5", "duration": 0, "keepFiringFor": 0,
+     "labels": {"severity": "ticket"}, "annotations": {}, "state": "inactive", "health": "ok", "lastEvaluation": "2026-01-31T13:59:50Z", "alerts": []},
+    {"type": "recording", "name": "other:ratio", "query": "other_ratio", "health": "ok", "lastEvaluation": "2026-01-31T13:59:50Z"}
+  ]},
+  {"name": "shop", "file": "/rules/shop.yml", "interval": 60, "rules": [
+    {"type": "alerting", "name": "DiskAlmostFull", "query": "disk_free < 0.1 and disk_size > 0", "duration": 300, "keepFiringFor": 60,
+     "labels": {"severity": "ticket"}, "annotations": {}, "state": "firing", "health": "err", "lastError": "many-to-many matching not allowed",
+     "lastEvaluation": "2026-01-31T13:59:50Z", "alerts": [{"labels": {"alertname": "DiskAlmostFull", "instance": "web-1"}, "state": "firing"}]},
+    {"type": "alerting", "name": "HighErrorRate", "query": "error_ratio > 0.05", "duration": 600, "keepFiringFor": 0,
+     "labels": {"severity": "page"}, "annotations": {"summary": "{{ $value | humanizePercentage }} of requests fail"}, "state": "firing", "health": "ok",
+     "lastEvaluation": "2026-01-31T13:59:50Z", "alerts": [
+       {"labels": {"alertname": "HighErrorRate", "service": "checkout", "instance": "web-1", "severity": "page"}, "state": "firing"},
+       {"labels": {"alertname": "HighErrorRate", "service": "checkout", "instance": "web-2", "severity": "page"}, "state": "firing"}]}
+  ]}
+]}}

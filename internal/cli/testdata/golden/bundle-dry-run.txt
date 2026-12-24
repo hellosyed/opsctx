@@ -1,0 +1,68 @@
+$ opsctx bundle aaaaaaaaaaaaaaa1 --dry-run --after 0s
+exit code: 0
+
+stdout:
+{
+  "schema": "opsctx/v1",
+  "command": "bundle",
+  "status": "dry_run",
+  "exit_code": 0,
+  "generated_at": "2026-01-31T14:00:00Z",
+  "data": {
+    "requests": [
+      {
+        "backend": "alertmanager",
+        "method": "GET",
+        "url": "http://backend/api/v2/alerts",
+        "headers": {
+          "Accept": "application/json",
+          "User-Agent": "opsctx/1.2.3"
+        },
+        "timeout": "10s",
+        "exact": true
+      },
+      {
+        "backend": "alertmanager",
+        "method": "GET",
+        "url": "http://backend/api/v2/silences",
+        "headers": {
+          "Accept": "application/json",
+          "User-Agent": "opsctx/1.2.3"
+        },
+        "timeout": "10s",
+        "exact": true
+      },
+      {
+        "backend": "prometheus",
+        "method": "GET",
+        "url": "http://backend/api/v1/rules?rule_name%5B%5D=<alertname>&type=alert",
+        "headers": {
+          "Accept": "application/json",
+          "Authorization": "Basic [redacted]",
+          "User-Agent": "opsctx/1.2.3"
+        },
+        "timeout": "10s",
+        "exact": false,
+        "note": "<alertname> is taken from the alert"
+      },
+      {
+        "backend": "prometheus",
+        "method": "GET",
+        "url": "http://backend/api/v1/query_range?end=<end>&query=<expr>&start=<start>&step=<step>&timeout=10",
+        "headers": {
+          "Accept": "application/json",
+          "Authorization": "Basic [redacted]",
+          "User-Agent": "opsctx/1.2.3"
+        },
+        "timeout": "10s",
+        "exact": false,
+        "note": "<expr> is the rule's expression; the range goes from 30m before the condition became true to 0s after the alert started, or to now"
+      }
+    ]
+  },
+  "truncated": [],
+  "warnings": [],
+  "errors": []
+}
+
+stderr:

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "s-2", "status": {"state": "pending"}, "startsAt": "2026-02-01T00:00:00Z", "endsAt": "2026-02-01T06:00:00Z", "updatedAt": "2026-01-31T09:00:00Z",
+    "matchers": [{"name": "service", "value": "check.*", "isRegex": true, "isEqual": true}, {"name": "severity", "value": "info", "isRegex": false, "isEqual": false}],
+    "createdBy": "sam", "comment": "Planned maintenance"
+  },
+  {
+    "id": "s-1", "status": {"state": "active"}, "startsAt": "2026-01-31T09:00:00Z", "endsAt": "2026-01-31T18:00:00Z", "updatedAt": "2026-01-31T09:00:00Z",
+    "matchers": [{"name": "alertname", "value": "DiskAlmostFull", "isRegex": false}],
+    "createdBy": "alex", "comment": "Disk is being replaced"
+  },
+  {
+    "id": "s-0", "status": {"state": "expired"}, "startsAt": "2026-01-29T09:00:00Z", "endsAt": "2026-01-29T18:00:00Z", "updatedAt": "2026-01-29T09:00:00Z",
+    "matchers": [{"name": "service", "value": "checkout", "isRegex": false, "isEqual": true}],
+    "createdBy": "alex", "comment": "Over"
+  }
+]
