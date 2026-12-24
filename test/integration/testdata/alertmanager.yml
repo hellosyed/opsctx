@@ -1,0 +1,5 @@
+route:
+  receiver: on-call
+  group_wait: 1s
+receivers:
+  - name: on-call

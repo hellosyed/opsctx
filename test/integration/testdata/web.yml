@@ -1,0 +1,3 @@
+# The login of the test containers: reader / made-up-password
+basic_auth_users:
+  reader: $2y$05$0u6F/mNUCpC8TixsmQTjnO89dwb84yoewsv4gnWlwphQ2t19PMKm2

@@ -1,0 +1,24 @@
+groups:
+  - name: shop
+    rules:
+      - alert: HighErrorRate
+        expr: shop_error_ratio > 0.05
+        for: 2s
+        labels: {severity: page}
+        annotations:
+          summary: "{{ $labels.service }} on {{ $labels.instance }} fails {{ $value | humanizePercentage }} of its requests"
+      - alert: SlowAndFailing
+        expr: shop_latency_seconds > 1 and on (instance) shop_error_ratio > 0.05
+        labels: {severity: ticket}
+      - alert: DiskAlmostFull
+        expr: 0.1 > shop_disk_free_ratio
+        labels: {severity: ticket}
+      - alert: QueueStuck
+        expr: shop_queue_length > 1000
+        for: 5m
+  - name: other-team
+    rules:
+      # Same name as above, to check that the right rule is picked.
+      - alert: HighErrorRate
+        expr: other_error_ratio > 0.5
+        labels: {severity: ticket}
