@@ -69,4 +69,4 @@ Narrow first: add a matcher, aggregate with `sum by (...)`, or use `topk(5, ...)
 - `related_alerts` share labels with the alert. That is a hint, not a cause.
 - `silences` in a bundle fit the alert, and include pending ones that haven't started.
 
-All fields are described in [docs/output.md](docs/output.md).
+All fields are described in [docs/output.md](https://github.com/hellosyed/opsctx/blob/main/docs/output.md).

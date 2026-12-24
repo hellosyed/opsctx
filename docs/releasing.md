@@ -20,4 +20,15 @@
 
    This step is by hand on purpose. The workflow's own token only works for this repository, and pushing to the tap would need another one that has to be stored and renewed.
 
+## The first release
+
+The steps above need a public repository, because Homebrew downloads the archives without a login. Before the first release:
+
+1. Make this repository public.
+2. Create the public repository `hellosyed/homebrew-tap`, with a short README.
+
+After it, check `brew install --cask hellosyed/tap/opsctx` on a Mac, and add that command and the prebuilt archives to "Install" in the README.
+
+## Trying it out
+
 To try a release without publishing, run `goreleaser release --snapshot --clean`. CI does that for every change, and installs the cask with Homebrew on macOS and Linux.
