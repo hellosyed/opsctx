@@ -9,7 +9,7 @@ set -euo pipefail
 
 dist=$(cd "$1" && pwd)
 port=18080
-export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_FROM_API=1 HOMEBREW_DEVELOPER=1
+export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_DEVELOPER=1
 
 if ! command -v brew >/dev/null; then
   eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
