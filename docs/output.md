@@ -40,7 +40,7 @@ JSON is on one line, or indented with `--pretty`. Times are RFC 3339 in UTC, exc
 `total` is exact, because `opsctx` reads the whole answer and cuts it afterwards. An answer of more than 16 MiB is not read: that is the error `too_large`.
 
 - `points_per_series` means that `--step` was longer than asked for. Its `total` is what the asked step would have given.
-- `text_characters` counts only texts that were cut. They end in `…`.
+- `text_characters` counts only texts that were cut. They end in `…`. Items that `--max-bytes` drops afterwards are counted too.
 - With `--max-bytes`, whole items are dropped until the document fits, never half of one. In a bundle, related alerts go first, then silences, then series.
 
 Truncation alone doesn't change the exit code.
@@ -107,7 +107,7 @@ A series has `labels`, `points`, and for a range a `summary` with `points`, `fir
 
 The range goes from `--before` before the condition became true, which is the start of the alert minus the rule's `for`, to `--after` after the start of the alert, or to now.
 
-`condition` is what was taken off the rule's expression, such as `> 0.05`. It is only taken off if there is exactly one comparison outside of brackets and no `and`, `or` or `unless`. Otherwise `query` is the whole expression, and a warning says that points may be missing.
+`condition` is what was taken off the rule's expression, such as `> 0.05`. It is only taken off if there is exactly one comparison outside of brackets and no `and`, `or` or `unless`, and if the value comes from a metric. Otherwise `query` is the whole expression, and a warning says that points may be missing.
 
 `alert_series_only` is true if the series were filtered by the labels of the alert. If none fits, all are listed with a warning.
 
@@ -118,7 +118,7 @@ The fields of `window`, and:
 - `silences`: active and pending ones that fit the alert, as in `silences`.
 - `related_alerts`: other alerts with at least one label in common, not counting `alertname` and `severity`. Those with the most `shared_labels` come first, then those that started closest to it. They have `fingerprint`, `name`, `state`, `starts_at`, `shared_labels` and `labels`.
 
-`rule` and `window` are `null` if they are missing.
+`silences`, `rule` and `window` are `null` if they could not be fetched. `"silences": []` means that there are none.
 
 ### Dry run
 

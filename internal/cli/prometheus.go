@@ -76,6 +76,7 @@ func runRules(ctx context.Context, c *call) error {
 	c.warn(warnings...)
 
 	data := &rulesData{}
+	var shown []api.Rule
 	slices.SortStableFunc(rules, func(a, b api.Rule) int {
 		return cmp.Or(cmp.Compare(stateRank(a.State), stateRank(b.State)), cmp.Compare(a.Group, b.Group), cmp.Compare(a.Name, b.Name))
 	})
@@ -91,14 +92,18 @@ func runRules(ctx context.Context, c *call) error {
 			data.Counts.Other++
 		}
 		if state == "" || r.State == state {
-			data.Rules = append(data.Rules, c.ruleInfo(r))
+			shown = append(shown, r)
 		}
 	}
-	if len(data.Rules) == 0 {
+	if len(shown) == 0 {
 		c.doc.Status = report.StatusEmpty
 	}
 	c.doc.Data = data
-	report.Limit(c.doc, &data.Rules, c.opts.maxItems, "rules", "--max-items", "narrow with --name or --state, or raise --max-items")
+	const hint = "narrow with --name or --state, or raise --max-items"
+	for _, r := range report.Limit(c.doc, shown, c.opts.maxItems, "rules", "--max-items", hint) {
+		data.Rules = append(data.Rules, c.ruleInfo(r))
+	}
+	report.AllowTrim(c.doc, &data.Rules, "rules", hint)
 	return nil
 }
 
@@ -201,13 +206,11 @@ func runQuery(ctx context.Context, c *call) error {
 	}
 	c.warn(result.Warnings...)
 	data.ResultType = result.Type
-	data.Series = c.seriesInfos(result.Series, since > 0)
-	if len(data.Series) == 0 {
+	if len(result.Series) == 0 {
 		c.doc.Status = report.StatusEmpty
 	}
 	c.doc.Data = data
-	c.limitPoints(data.Series)
-	report.Limit(c.doc, &data.Series, c.opts.maxSeries, "series", "--max-series",
+	c.listSeries(&data.Series, result.Series, since > 0,
 		"narrow with label matchers, aggregate with sum by (...) or topk, or raise --max-series")
 	return nil
 }
@@ -228,7 +231,7 @@ func (c *call) fitRange(start, end time.Time, step time.Duration) (time.Time, ti
 		step = max(length, time.Second)
 	case step == 0 || step < smallest:
 		wanted := step
-		step = day
+		step = (smallest + day - 1) / day * day // whole days, if no step below is long enough
 		for _, s := range steps {
 			if s >= smallest {
 				step = s
@@ -245,28 +248,16 @@ func (c *call) fitRange(start, end time.Time, step time.Duration) (time.Time, ti
 	return end.Add(-(length / step) * step), step
 }
 
-// limitPoints guards against a backend that returns more points than asked for.
-func (c *call) limitPoints(series []seriesInfo) {
+// listSeries fills list, within the limits.
+func (c *call) listSeries(list *[]seriesInfo, series []api.Series, summarize bool, hint string) {
+	histograms := false
 	kept, total := 0, 0
-	for i := range series {
-		n := len(series[i].Points)
-		if n > c.opts.maxPoints {
-			series[i].Points = series[i].Points[n-c.opts.maxPoints:]
+	for _, s := range report.Limit(c.doc, series, c.opts.maxSeries, "series", "--max-series", hint) {
+		// opsctx asks for fewer points than this, except in a query for raw samples.
+		if n := len(s.Samples); n > c.opts.maxPoints {
+			s.Samples = s.Samples[n-c.opts.maxPoints:]
 			kept, total = kept+c.opts.maxPoints, total+n
 		}
-	}
-	if total > 0 {
-		c.doc.AddTruncation(report.Truncation{
-			What: "points", Limit: "--max-points", Kept: kept, Total: total,
-			Hint: "a query that ends in [duration] returns raw samples; use --since instead, or raise --max-points",
-		})
-	}
-}
-
-func (c *call) seriesInfos(series []api.Series, summarize bool) []seriesInfo {
-	infos := make([]seriesInfo, 0, len(series))
-	histograms := false
-	for _, s := range series {
 		info := seriesInfo{Labels: c.text.CutMap(s.Labels), Points: s.Samples, HistogramSamples: s.Histograms}
 		if info.Points == nil {
 			info.Points = []api.Sample{}
@@ -275,12 +266,18 @@ func (c *call) seriesInfos(series []api.Series, summarize bool) []seriesInfo {
 			info.Summary = summarizeSamples(s.Samples)
 		}
 		histograms = histograms || s.Histograms > 0
-		infos = append(infos, info)
+		*list = append(*list, info)
+	}
+	if total > 0 {
+		c.doc.AddTruncation(report.Truncation{
+			What: "points", Limit: "--max-points", Kept: kept, Total: total,
+			Hint: "a query that ends in [duration] returns raw samples; use --since instead, or raise --max-points",
+		})
 	}
 	if histograms {
 		c.warn("native histogram samples are only counted; use histogram_quantile() or histogram_avg() to get numbers")
 	}
-	return infos
+	report.AllowTrim(c.doc, list, "series", hint)
 }
 
 func summarizeSamples(samples []api.Sample) *summary {

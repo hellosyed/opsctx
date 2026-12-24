@@ -15,6 +15,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/hellosyed/opsctx/internal/report"
 )
 
 var update = flag.Bool("update", false, "write the golden files")
@@ -106,6 +108,7 @@ func TestGolden(t *testing.T) {
 		"bundle":                {args: []string{"bundle", "HighErrorRate", "--match", "instance=web-2"}},
 		"bundle-suppressed":     {args: []string{"bundle", "bbbbbbbbbbbbbbb1", "--max-series", "1", "--max-items", "1"}},
 		"bundle-partial":        {args: []string{"bundle", "aaaaaaaaaaaaaaa1"}, replace: down},
+		"bundle-no-silences":    {args: []string{"bundle", "aaaaaaaaaaaaaaa1"}, replace: map[string]http.HandlerFunc{"silences": answer(500, ``)}},
 		"bundle-dry-run":        {args: []string{"bundle", "aaaaaaaaaaaaaaa1", "--dry-run", "--after", "0s"}, env: map[string]string{"OPSCTX_PROMETHEUS_USERNAME": "me", "OPSCTX_PROMETHEUS_PASSWORD": "s3cret"}},
 		"unreachable":           {args: []string{"rules"}, replace: down},
 		"usage-no-command":      {},
@@ -251,6 +254,41 @@ func TestHelpAndGuide(t *testing.T) {
 	} {
 		if got := b.run(nil, tt.args...); got.code != 0 || got.stderr != "" || !strings.Contains(got.stdout, tt.text) {
 			t.Errorf("%v: got %+v", tt.args, got)
+		}
+	}
+}
+
+// Only what is in the output may be reported as cut.
+func TestTruncatedTextIsInTheOutput(t *testing.T) {
+	b := newBackend(t)
+	alert := func(id, instance, note string) string {
+		return fmt.Sprintf(`{"fingerprint":"%016s","labels":{"alertname":"A%s","job":"j"},"annotations":{"note":%q},"startsAt":"2026-01-31T13:0%s:00Z"}`,
+			id, instance, note, id)
+	}
+	b.replace["alerts"] = answer(200, "["+alert("2", "2", "short")+","+alert("1", "1", strings.Repeat("x", 2000))+"]")
+	b.replace["rules"] = answer(200, `{"status":"success","data":{"groups":[{"name":"g","rules":[{"type":"alerting","name":"A2","query":"x > 1"}]}]}}`)
+	for _, args := range [][]string{{"alerts", "--max-items", "1"}, {"bundle", "A2"}} {
+		if got := b.run(nil, args...); got.code != 0 || strings.Contains(got.stdout, "text_characters") {
+			t.Errorf("%v: got %+v", args, got)
+		}
+	}
+	if got := b.run(nil, "alerts"); !strings.Contains(got.stdout, `"what":"text_characters","limit":"--max-text","kept":1000,"total":2000`) {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestFitRange(t *testing.T) {
+	end := time.Date(2026, 1, 31, 14, 0, 0, 0, time.UTC)
+	for _, length := range []time.Duration{time.Second, 14 * time.Second, time.Minute, time.Hour, day, 3 * day, 7 * day} {
+		for points := 2; points <= 500; points++ {
+			for _, wanted := range []time.Duration{0, time.Second, time.Minute, day} {
+				c := &call{opts: &options{maxPoints: points}, doc: &report.Document{}}
+				start, step := c.fitRange(end.Add(-length), end, wanted)
+				n := int(end.Sub(start)/step) + 1
+				if n > points || step < wanted || end.Sub(start) > length || end.Sub(start)%step != 0 {
+					t.Fatalf("%s in %d points, step %s: got step %s, %d points", length, points, wanted, step, n)
+				}
+			}
 		}
 	}
 }

@@ -59,16 +59,22 @@ type trim struct {
 // AddTruncation records that only kept of total were returned.
 func (d *Document) AddTruncation(t Truncation) { d.Truncated = append(d.Truncated, t) }
 
-// Limit shortens list to limit and records what it cut. The list may be cut
-// further when the document is encoded; lists passed first are cut first.
-func Limit[T any](d *Document, list *[]T, limit int, what, flag, hint string) {
+// Limit returns the first items of list, at most limit, and records what it
+// cut. Use it before the items are converted, so that nothing is counted that
+// isn't there.
+func Limit[T any](d *Document, list []T, limit int, what, flag, hint string) []T {
+	if len(list) <= limit {
+		return list
+	}
+	d.AddTruncation(Truncation{What: what, Limit: flag, Kept: limit, Total: len(list), Hint: hint})
+	return list[:limit]
+}
+
+// AllowTrim lets Encode drop items from the end of list to fit the size limit.
+// Lists that are passed first are cut first.
+func AllowTrim[T any](d *Document, list *[]T, what, hint string) {
 	if *list == nil {
 		*list = []T{} // [] in JSON, not null
-	}
-	total := len(*list)
-	if total > limit {
-		*list = (*list)[:limit]
-		d.AddTruncation(Truncation{What: what, Limit: flag, Kept: limit, Total: total, Hint: hint})
 	}
 	all := *list
 	d.trims = append(d.trims, trim{

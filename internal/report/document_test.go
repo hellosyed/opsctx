@@ -32,8 +32,10 @@ func TestEncodeFitsAnySize(t *testing.T) {
 	}
 	for size := 500; size <= len(full)+1; size++ {
 		d, data := document(40, 60)
-		Limit(d, &data.Less, 30, "less", "--max-items", "narrow")
-		Limit(d, &data.More, 100, "more", "--max-items", "narrow")
+		data.Less = Limit(d, data.Less, 30, "less", "--max-items", "narrow")
+		data.More = Limit(d, data.More, 100, "more", "--max-items", "narrow")
+		AllowTrim(d, &data.Less, "less", "narrow")
+		AllowTrim(d, &data.More, "more", "narrow")
 		out, err := d.Encode(size, false)
 		if err != nil {
 			t.Fatalf("%d: %v", size, err)

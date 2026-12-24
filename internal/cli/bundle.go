@@ -116,17 +116,14 @@ func runForAlert(ctx context.Context, c *call, full bool) error {
 	data := &bundleData{windowData: windowData{Alert: c.alertInfo(alert)}}
 	if full {
 		c.doc.Data = data
-		data.Related = c.related(alert, alerts)
-		report.Limit(c.doc, &data.Related, c.opts.maxItems, "related_alerts", "--max-items",
-			"use opsctx alerts with --match, or raise --max-items")
+		c.listRelated(&data.Related, alert, alerts)
 
 		silences, err := am.Silences(ctx, silencesRequest)
 		if err != nil {
-			c.sectionError("silences", err)
+			c.sectionError("silences", err) // and leave them null, as [] would mean that there are none
+		} else {
+			c.listSilences(&data.Silences, silencesFor(alert, silences), "use opsctx silences with --match, or raise --max-items")
 		}
-		data.Silences = c.silencesFor(alert, silences)
-		report.Limit(c.doc, &data.Silences, c.opts.maxItems, "silences", "--max-items",
-			"use opsctx silences with --match, or raise --max-items")
 	} else {
 		c.doc.Data = &data.windowData
 	}
@@ -154,8 +151,6 @@ func runForAlert(ctx context.Context, c *call, full bool) error {
 			c.doc.Status = report.StatusEmpty
 		}
 	}
-	report.Limit(c.doc, &window.Series, c.opts.maxSeries, "series", "--max-series",
-		"use opsctx query with label matchers, or raise --max-series")
 	return nil
 }
 
@@ -253,8 +248,8 @@ func (c *call) selectAlert(alerts []api.Alert) (api.Alert, error) {
 }
 
 // silencesFor returns the active and pending silences that fit the alert.
-func (c *call) silencesFor(alert api.Alert, silences []api.Silence) []silenceInfo {
-	var infos []silenceInfo
+func silencesFor(alert api.Alert, silences []api.Silence) []api.Silence {
+	var found []api.Silence
 	sortSilences(silences)
 	for _, s := range silences {
 		if s.Status.State != "active" && s.Status.State != "pending" {
@@ -266,15 +261,15 @@ func (c *call) silencesFor(alert api.Alert, silences []api.Silence) []silenceInf
 			fits = fits && err == nil && parsed.Matches(alert.Labels)
 		}
 		if fits || slices.Contains(alert.Status.SilencedBy, s.ID) {
-			infos = append(infos, c.silenceInfo(s))
+			found = append(found, s)
 		}
 	}
-	return infos
+	return found
 }
 
-// related returns the other alerts that share labels with alert. Those that
-// share the most come first, and then those that started closest to it.
-func (c *call) related(alert api.Alert, alerts []api.Alert) []relatedAlert {
+// listRelated fills list with the other alerts that share labels with alert.
+// Those that share the most come first, and then those that started closest to it.
+func (c *call) listRelated(list *[]relatedAlert, alert api.Alert, alerts []api.Alert) {
 	type candidate struct {
 		api.Alert
 		shared   []string
@@ -303,15 +298,14 @@ func (c *call) related(alert api.Alert, alerts []api.Alert) []relatedAlert {
 			cmp.Compare(a.Fingerprint, b.Fingerprint),
 		)
 	})
-	infos := make([]relatedAlert, 0, len(found))
-	for _, a := range found {
-		info := c.alertInfo(a.Alert)
-		infos = append(infos, relatedAlert{
-			Fingerprint: info.Fingerprint, Name: info.Name, State: info.State, StartsAt: info.StartsAt,
-			SharedLabels: a.shared, Labels: info.Labels,
+	const hint = "use opsctx alerts with --match, or raise --max-items"
+	for _, a := range report.Limit(c.doc, found, c.opts.maxItems, "related_alerts", "--max-items", hint) {
+		*list = append(*list, relatedAlert{
+			Fingerprint: a.Fingerprint, Name: c.text.Cut(a.Labels["alertname"]), State: alertState(a.Alert),
+			StartsAt: rfc3339(a.StartsAt), SharedLabels: a.shared, Labels: c.text.CutMap(a.Labels),
 		})
 	}
-	return infos
+	report.AllowTrim(c.doc, list, "related_alerts", hint)
 }
 
 // pickRule returns the rule that the alert came from. Rules can share a name,
@@ -427,8 +421,7 @@ func (c *call) window(ctx context.Context, prom *api.Client, alert api.Alert, ru
 			c.warn("no series has the labels of the alert, so all of them are listed")
 		}
 	}
-	info.Series = c.seriesInfos(series, true)
-	c.limitPoints(info.Series)
+	c.listSeries(&info.Series, series, true, "use opsctx query with label matchers, or raise --max-series")
 	return info, nil
 }
 

@@ -63,6 +63,7 @@ func runAlerts(ctx context.Context, c *call) error {
 	}
 
 	data := &alertsData{}
+	var shown []api.Alert
 	sortAlerts(alerts)
 	for _, a := range alerts {
 		if a.Suppressed() {
@@ -73,13 +74,17 @@ func runAlerts(ctx context.Context, c *call) error {
 		} else {
 			data.Counts.Active++
 		}
-		data.Alerts = append(data.Alerts, c.alertInfo(a))
+		shown = append(shown, a)
 	}
-	if len(data.Alerts) == 0 {
+	if len(shown) == 0 {
 		c.doc.Status = report.StatusEmpty
 	}
 	c.doc.Data = data
-	report.Limit(c.doc, &data.Alerts, c.opts.maxItems, "alerts", "--max-items", "narrow with --match, or raise --max-items")
+	const hint = "narrow with --match, or raise --max-items"
+	for _, a := range report.Limit(c.doc, shown, c.opts.maxItems, "alerts", "--max-items", hint) {
+		data.Alerts = append(data.Alerts, c.alertInfo(a))
+	}
+	report.AllowTrim(c.doc, &data.Alerts, "alerts", hint)
 	return nil
 }
 
@@ -89,14 +94,18 @@ func sortAlerts(alerts []api.Alert) {
 	})
 }
 
+func alertState(a api.Alert) string {
+	if a.Suppressed() {
+		return "suppressed"
+	}
+	return "active"
+}
+
 func (c *call) alertInfo(a api.Alert) alertInfo {
 	info := alertInfo{
-		Fingerprint: a.Fingerprint, Name: c.text.Cut(a.Labels["alertname"]), State: "active", StartsAt: rfc3339(a.StartsAt),
+		Fingerprint: a.Fingerprint, Name: c.text.Cut(a.Labels["alertname"]), State: alertState(a), StartsAt: rfc3339(a.StartsAt),
 		Labels: c.text.CutMap(a.Labels), Annotations: c.text.CutMap(a.Annotations), Receivers: []string{},
 		SilencedBy: a.Status.SilencedBy, InhibitedBy: a.Status.InhibitedBy, MutedBy: a.Status.MutedBy,
-	}
-	if a.Suppressed() {
-		info.State = "suppressed"
 	}
 	for _, r := range a.Receivers {
 		info.Receivers = append(info.Receivers, r.Name)
@@ -153,6 +162,7 @@ func runSilences(ctx context.Context, c *call) error {
 	}
 
 	data := &silencesData{}
+	var shown []api.Silence
 	sortSilences(silences)
 	for _, s := range silences {
 		switch s.Status.State {
@@ -166,14 +176,22 @@ func runSilences(ctx context.Context, c *call) error {
 				continue
 			}
 		}
-		data.Silences = append(data.Silences, c.silenceInfo(s))
+		shown = append(shown, s)
 	}
-	if len(data.Silences) == 0 {
+	if len(shown) == 0 {
 		c.doc.Status = report.StatusEmpty
 	}
 	c.doc.Data = data
-	report.Limit(c.doc, &data.Silences, c.opts.maxItems, "silences", "--max-items", "narrow with --match, or raise --max-items")
+	c.listSilences(&data.Silences, shown, "narrow with --match, or raise --max-items")
 	return nil
+}
+
+// listSilences fills list, within the limits.
+func (c *call) listSilences(list *[]silenceInfo, silences []api.Silence, hint string) {
+	for _, s := range report.Limit(c.doc, silences, c.opts.maxItems, "silences", "--max-items", hint) {
+		*list = append(*list, c.silenceInfo(s))
+	}
+	report.AllowTrim(c.doc, list, "silences", hint)
 }
 
 // sortSilences puts active silences first, then pending and expired ones, and
